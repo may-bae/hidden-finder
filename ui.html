@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, sans-serif; font-size: 12px; }
+  body { background: #fff; }
+
+  .tabs { display: flex; border-bottom: 1px solid #e5e5e5; }
+  .tab { flex: 1; padding: 9px; text-align: center; cursor: pointer; color: #888; border-bottom: 2px solid transparent; }
+  .tab.active { color: #18a0fb; border-bottom-color: #18a0fb; font-weight: 600; }
+
+  .filter-row { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid #e5e5e5; flex-wrap: wrap; }
+  .filter-label { color: #888; flex-shrink: 0; }
+  .pill { padding: 4px 10px; border-radius: 20px; border: 1px solid #d0d0d0; background: #fff; color: #555; cursor: pointer; font-size: 11px; }
+  .pill.active { background: #18a0fb; border-color: #18a0fb; color: #fff; font-weight: 600; }
+  .pill:hover:not(.active) { background: #f0f0f0; }
+
+  .top { padding: 10px 12px; border-bottom: 1px solid #e5e5e5; display: flex; gap: 8px; }
+  input { flex: 1; padding: 7px 10px; border: 1px solid #d0d0d0; border-radius: 6px; font-size: 12px; outline: none; }
+  input:focus { border-color: #18a0fb; }
+  .btn { padding: 7px 14px; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; white-space: nowrap; }
+  .btn-primary { background: #18a0fb; color: #fff; }
+  .btn-primary:hover { background: #0d8de3; }
+
+  .action-bar {
+    display: none; align-items: center; justify-content: space-between;
+    padding: 7px 12px; background: #fff8e6; border-bottom: 1px solid #f0d070;
+  }
+  .action-bar.show { display: flex; }
+  .action-bar span { color: #8a6000; font-size: 11px; }
+  .btn-replace-all {
+    padding: 5px 14px; background: #f5a623; color: #fff; border: none;
+    border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: 600;
+  }
+  .btn-replace-all:hover { background: #d4891a; }
+  .btn-replace-all:disabled { background: #ccc; cursor: default; }
+
+  .status { padding: 8px 12px; color: #888; border-bottom: 1px solid #e5e5e5; min-height: 30px; }
+  .list { overflow-y: auto; max-height: 300px; }
+
+  .item { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid #f0f0f0; }
+  .item:hover { background: #f5f5f5; }
+  .item-icon { font-size: 13px; flex-shrink: 0; }
+  .item-info { flex: 1; min-width: 0; }
+  .item-name { font-weight: 500; color: #333; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item-name em { background: #fff3a8; font-style: normal; }
+  .item-sub { color: #999; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item-sub em { background: #e8f4ff; font-style: normal; color: #18a0fb; }
+
+  .badge { font-size: 10px; padding: 2px 6px; border-radius: 10px; flex-shrink: 0; background: #f0f0f0; color: #666; }
+  .badge.self { background: #fde8e8; color: #d00; }
+  .badge.parent { background: #fef3cd; color: #a60; }
+  .badge.visible { background: #eaf5ea; color: #2a8a2a; }
+
+  .lib-badge { font-size: 10px; padding: 2px 5px; border-radius: 8px; flex-shrink: 0; }
+  .lib-badge.kw    { background: #eaf5ea; color: #2a8a2a; }
+  .lib-badge.tapas { background: #f5eaff; color: #7a2ab5; }
+  .lib-badge.guide { background: #fff3e0; color: #b06000; }
+
+  .row-btns { display: flex; gap: 4px; flex-shrink: 0; }
+  .row-btn { padding: 4px 8px; background: #f0f0f0; color: #333; border-radius: 4px; font-size: 11px; border: none; cursor: pointer; }
+  .row-btn:hover { background: #e0e0e0; }
+  .row-btn.replace { background: #fff3e0; color: #b06000; }
+  .row-btn.replace:hover { background: #f5a623; color: #fff; }
+  .row-btn.done { background: #eaf5ea; color: #2a8a2a; cursor: default; }
+
+  .empty { padding: 40px 12px; text-align: center; color: #aaa; }
+</style>
+</head>
+<body>
+
+<div class="tabs">
+  <div class="tab active" data-mode="name">노드 이름</div>
+  <div class="tab" data-mode="style">컬러 스타일</div>
+  <div class="tab" data-mode="font">폰트 스타일</div>
+</div>
+
+<div class="filter-row">
+  <span class="filter-label">라이브러리</span>
+  <span class="pill active" data-lib="all">전체</span>
+  <span class="pill" data-lib="kw">KW</span>
+  <span class="pill" data-lib="external">외부 라이브러리</span>
+</div>
+
+<div class="top">
+  <input id="query" type="text" placeholder="검색어 입력..." autofocus />
+  <button class="btn btn-primary" id="searchBtn">검색</button>
+</div>
+
+<div class="action-bar" id="actionBar">
+  <span id="actionLabel">외부 라이브러리 스타일 → KW로 교체</span>
+  <button class="btn-replace-all" id="replaceAllBtn">전체 KW 교체</button>
+</div>
+
+<div class="status" id="status">검색어를 입력하거나 바로 검색하세요.</div>
+<div class="list" id="list"></div>
+
+<script>
+var results = [];
+var mode = 'name';
+var lib = 'all';
+
+var TYPE_ICON = {
+  FRAME:'▣', COMPONENT:'◈', COMPONENT_SET:'◈', INSTANCE:'◉',
+  TEXT:'T', VECTOR:'◇', GROUP:'▢', RECTANGLE:'▭',
+  ELLIPSE:'◯', BOOLEAN_OPERATION:'⊕', LINE:'—', SECTION:'⊞',
+};
+var LIB_LABEL = { kw:'KW', tapas:'Tapas', guide:'디자인가이드', local:'로컬', other:'기타' };
+
+function icon(t) { return TYPE_ICON[t] || '○'; }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function highlight(text, q) {
+  if (!q) return esc(text);
+  var idx = text.toLowerCase().indexOf(q.toLowerCase());
+  if (idx === -1) return esc(text);
+  return esc(text.slice(0,idx)) + '<em>' + esc(text.slice(idx, idx+q.length)) + '</em>' + esc(text.slice(idx+q.length));
+}
+
+function showReplaceUI() {
+  return lib === 'external' && mode === 'style';
+}
+
+function updateActionBar() {
+  var bar = document.getElementById('actionBar');
+  if (showReplaceUI() && results.length > 0) {
+    bar.classList.add('show');
+    document.getElementById('replaceAllBtn').disabled = false;
+  } else {
+    bar.classList.remove('show');
+  }
+}
+
+function render(query) {
+  var list = document.getElementById('list');
+  var status = document.getElementById('status');
+  if (!results.length) {
+    list.innerHTML = '<div class="empty">숨겨진 노드가 없습니다.</div>';
+    status.textContent = '결과 없음';
+    updateActionBar();
+    return;
+  }
+  var hiddenCount = results.filter(function(r) { return r.hidden; }).length;
+  status.textContent = '총 ' + results.length + '개 (숨김 ' + hiddenCount + '개 / 표시 ' + (results.length - hiddenCount) + '개)';
+  updateActionBar();
+
+  list.innerHTML = results.map(function(r, i) {
+    var visClass = !r.hidden ? 'badge visible' : r.selfHidden ? 'badge self' : 'badge parent';
+    var visText  = !r.hidden ? '표시됨' : r.selfHidden ? '직접 숨김' : '부모 숨김';
+    var subLine = '';
+    if ((mode === 'style' || mode === 'font') && r.styleName) {
+      var lk = r.styleLib || '';
+      var lb = LIB_LABEL[lk] ? '<span class="lib-badge ' + lk + '">' + LIB_LABEL[lk] + '</span> ' : '';
+      subLine = '<div class="item-sub">' + lb + highlight(r.styleName, query) + '</div>';
+    }
+    var replaceBtn = showReplaceUI()
+      ? '<button class="row-btn replace" data-action="replace" data-i="' + i + '">KW 교체</button>'
+      : '';
+    return '<div class="item" id="item-' + i + '">' +
+      '<span class="item-icon">' + icon(r.type) + '</span>' +
+      '<div class="item-info">' +
+        '<div class="item-name">' + (mode === 'name' ? highlight(r.name, query) : esc(r.name)) + '</div>' +
+        subLine +
+      '</div>' +
+      '<span class="' + visClass + '">' + visText + '</span>' +
+      '<div class="row-btns">' +
+        replaceBtn +
+        '<button class="row-btn" data-action="select" data-i="' + i + '">선택</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  list.querySelectorAll('[data-action]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var i = parseInt(btn.dataset.i);
+      var r = results[i];
+      if (btn.dataset.action === 'select') {
+        send({ type: 'select', id: r.id });
+      } else if (btn.dataset.action === 'replace') {
+        btn.disabled = true;
+        btn.textContent = '교체 중...';
+        send({ type: 'replace', id: r.id });
+        btn._replaceIdx = i;
+      }
+    });
+  });
+}
+
+function send(msg) {
+  parent.postMessage({ pluginMessage: msg }, '*');
+}
+
+function doSearch() {
+  var query = document.getElementById('query').value.trim();
+  document.getElementById('status').textContent = '검색 중...';
+  document.getElementById('list').innerHTML = '';
+  document.getElementById('actionBar').classList.remove('show');
+  send({ type: 'search', query: query, mode: mode, lib: lib });
+}
+
+// 탭 전환
+document.querySelectorAll('.tab').forEach(function(tab) {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+    tab.classList.add('active');
+    mode = tab.dataset.mode;
+    document.getElementById('query').placeholder = mode === 'name' ? '노드 이름 검색...' : mode === 'style' ? '컬러 스타일 이름 검색...' : '폰트 스타일 이름 검색...';
+    document.getElementById('query').value = '';
+    document.getElementById('list').innerHTML = '';
+    document.getElementById('status').textContent = '검색어를 입력하거나 바로 검색하세요.';
+    document.getElementById('actionBar').classList.remove('show');
+    results = [];
+  });
+});
+
+// 라이브러리 필터
+document.querySelectorAll('.pill').forEach(function(pill) {
+  pill.addEventListener('click', function() {
+    document.querySelectorAll('.pill').forEach(function(p) { p.classList.remove('active'); });
+    pill.classList.add('active');
+    lib = pill.dataset.lib;
+    updateActionBar();
+    if (results.length > 0) doSearch();
+  });
+});
+
+// 전체 교체
+document.getElementById('replaceAllBtn').addEventListener('click', function() {
+  this.disabled = true;
+  this.textContent = '교체 중...';
+  var ids = results.map(function(r) { return r.id; });
+  send({ type: 'replaceAll', ids: ids });
+});
+
+document.getElementById('searchBtn').addEventListener('click', doSearch);
+document.getElementById('query').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') doSearch();
+});
+
+window.onmessage = function(event) {
+  var msg = event.data.pluginMessage;
+  if (!msg) return;
+
+  if (msg.type === 'results') {
+    results = msg.results;
+    render(document.getElementById('query').value.trim());
+  }
+
+  if (msg.type === 'replaced') {
+    // 개별 교체 완료 → 해당 row 버튼 상태 변경
+    var btn = document.querySelector('[data-action="replace"][data-i]');
+    if (btn) {
+      document.querySelectorAll('[data-action="replace"]').forEach(function(b) {
+        if (results[parseInt(b.dataset.i)] && results[parseInt(b.dataset.i)].id === msg.id) {
+          b.className = 'row-btn done';
+          b.textContent = '완료 ' + msg.count;
+          b.disabled = true;
+        }
+      });
+    }
+  }
+
+  if (msg.type === 'replacedAll') {
+    var btn = document.getElementById('replaceAllBtn');
+    btn.textContent = '완료 ' + msg.count + '개';
+    btn.style.background = '#2a8a2a';
+  }
+};
+</script>
+</body>
+</html>
